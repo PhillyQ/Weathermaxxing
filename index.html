@@ -427,9 +427,20 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .mc{background:var(--page);border-radius:14px;padding:12px 14px;min-width:0}
 .mc h4{margin:0;font-size:16px;font-weight:780}
 .mc .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mc .camlink{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--card);border-radius:999px;padding:5px 10px 5px 9px}
+.mc .camlink{appearance:none;border:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--card);border-radius:999px;padding:5px 10px 5px 9px}
 .mc .camlink:hover{background:var(--panel)}
-.mc .camlink .live{width:7px;height:7px;border-radius:50%;background:var(--crit);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crit);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
+.sheet-body.cams{width:min(720px,100%);max-height:92%}
+.cams h2{display:flex;align-items:center;gap:10px;margin:0}
+.cams .live{width:9px;height:9px}
+.cams .pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.cams .pills .btn{min-width:38px;padding:6px 10px}
+.camf{margin:14px 0 0}
+.camf figcaption{font-size:13.5px;color:var(--ink-2);margin-bottom:6px}
+.camf figcaption b{color:var(--ink);font-weight:750;margin-right:6px}
+.camvid{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#05080d}
+.camvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.camfoot{font-size:13.5px;margin-top:14px}
 .mc .camlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mc .mrow{display:flex;gap:12px;align-items:stretch;margin-top:8px}
 .mc .gauge{width:58px;height:112px;flex:none}
@@ -2392,11 +2403,13 @@ const DEFAULT_PLACES = [
   { id: 'tacoma', name: 'Tacoma', admin1: 'Washington', country: 'US', lat: 47.2529, lon: -122.4443, tz: 'America/Los_Angeles' },
   { id: 'seattle', name: 'Seattle', admin1: 'Washington', country: 'US', lat: 47.6062, lon: -122.3321, tz: 'America/Los_Angeles' }
 ];
+// The Summit's webcam page embeds these seven players without naming them; each one's name shows on the video itself.
+const SUMMIT_CAMS = ['NGuSbRSJyOJLLfafRPZsW8AR5KwumAsKQehw7Gwy', '1YTKigZZMcTdoGQChDNXgUCOKbiPlb1IpAszCo7p', 'a9V1ciODovvZjDVJ7ySHFMBhfRq5Z8Dhs4wYbBMw', 'PZyoJBnQWsgYwwHoRAmjihHkxPi4lD8yZSOFkJZk', 'QOEw0n5iYoDuo29nGI2ROCZhB3nwB2KSF5jEPy99', 'QmtJtO3Wu8E9ENHmhB7piw3WgETrtRAW18bz69ib', 'fd40qLVRwed5kxqpbDiphgPpYnRZRoEP9bCGBE20'].map(id => 'https://camstreamer.com/embed/' + id + '?enablejsapi=1&rel=0&modestbranding=1&playsinline=1');
 const MOUNTAINS = [
-  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', cams: 'https://www.crystalmountainresort.com/the-mountain/webcams', status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
-  { id: 'summit', name: 'Summit at Snoqualmie', lat: 47.4245, lon: -121.4166, base: 3000, top: 3765, topName: 'top of Summit West', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
-  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
-  { id: 'alpental', name: 'Alpental', lat: 47.4447, lon: -121.4264, base: 3140, top: 5420, topName: 'top', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', status: 'Opens with the Summit at Snoqualmie; no firm day confirmed as of Nov 10, 2026.' },
+  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', cams: 'https://www.crystalmountainresort.com/the-mountain/webcams', camFeeds: [{ label: 'Lower mountain', name: 'Gold Hills, 5,044 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/26c86345-fe7d-43cd-80b3-a3b62cf0c195/' }, { label: 'Top', name: 'Top of Chair 6, 7,002 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/78fb7824-8f99-4159-acec-c0a83873acd7/' }], status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
+  { id: 'summit', name: 'Summit at Snoqualmie', lat: 47.4245, lon: -121.4166, base: 3000, top: 3765, topName: 'top of Summit West', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', camPick: SUMMIT_CAMS, status: 'No firm opening day confirmed as of Nov 10, 2026.' },
+  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', camFeeds: [{ label: 'Base', name: 'Courtyard', src: 'https://player.brownrice.com/embed/stevenspasscourtyard' }, { label: 'Upper mountain', name: 'Skyline', src: 'https://player.brownrice.com/embed/stevenspassskyline' }], status: 'No firm opening day confirmed as of Nov 10, 2026.' },
+  { id: 'alpental', name: 'Alpental', lat: 47.4447, lon: -121.4264, base: 3140, top: 5420, topName: 'top', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', camPick: SUMMIT_CAMS, status: 'Opens with the Summit at Snoqualmie; no firm day confirmed as of Nov 10, 2026.' },
   { id: 'whitepass', name: 'White Pass', lat: 46.6376, lon: -121.3915, base: 4500, top: 6500, topName: 'top', url: 'https://skiwhitepass.com/', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
   { id: 'baker', name: 'Mt. Baker', lat: 48.8573, lon: -121.6644, base: 3500, top: 5089, topName: 'top', url: 'https://www.mtbaker.us/', status: 'No firm opening day confirmed as of Nov 10, 2026.' }
 ];
@@ -2974,10 +2987,25 @@ R.light = function () {
 
 // ---------- mountains ----------
 function camLink(m) {
-  return h('a', { class: 'camlink', href: m.cams, target: '_blank', rel: 'noopener', 'aria-label': 'Live webcams at ' + m.name + ', opens the resort page' },
+  const play = !!(m.camFeeds || m.camPick);
+  return h(play ? 'button' : 'a', play ? { class: 'camlink', type: 'button', 'aria-label': 'Watch the live cameras at ' + m.name, onclick: e => openCams(m, e.currentTarget) } : { class: 'camlink', href: m.cams, target: '_blank', rel: 'noopener', 'aria-label': 'Live webcams at ' + m.name + ', opens the resort page' },
     h('i', { class: 'live' }),
     s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.500A2 2 0 0 1 5 6.500h2l1.500-2h7l1.500 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }), s('circle', { cx: 12, cy: 13, r: 3.600 })),
     'Live cams');
+}
+function camFrame(src, title) {
+  return h('div', { class: 'camvid' }, h('iframe', { src, title, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: '' }));
+}
+function openCams(m, from) { S.camI = 0; S.sheetReturn = from; $('sheet').hidden = false; renderCams(m); }
+function renderCams(m) {
+  const pick = m.camPick;
+  fill('sheet', h('div', { class: 'sheet-body cams', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live cameras at ' + m.name },
+    h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h('h2', null, h('i', { class: 'live' }), m.name), h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Done')),
+    pick ? [h('div', { class: 'pills', role: 'group', 'aria-label': 'Camera' }, pick.map((u, i) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(i === S.camI), onclick: () => { S.camI = i; renderCams(m); } }, String(i + 1)))),
+      h('figure', { class: 'camf' }, camFrame(pick[S.camI], m.name + ', camera ' + (S.camI + 1))),
+      h('p', { class: 'sub' }, 'The Summit doesn’t name its cameras on its site, so they’re numbered here.')]
+      : m.camFeeds.map(f => h('figure', { class: 'camf' }, h('figcaption', null, h('b', null, f.label), f.name), camFrame(f.src, m.name + ', ' + f.name))),
+    h('p', { class: 'camfoot' }, ext(m.cams, 'Every camera on the resort’s site'))));
 }
 function gauge(m, slFt) {
   const Y = ft => rnd(104 - (clamp(ft, 2500, 7500) - 2500) / 5000 * 96, 1);
@@ -3441,7 +3469,7 @@ function removePlace(id) {
 }
 
 // ---------- the place chooser ----------
-function closeSheet() { $('sheet').hidden = true; $('place-btn').focus(); }
+function closeSheet() { const sh = $('sheet'); sh.hidden = true; sh.textContent = ''; const back = S.sheetReturn && document.contains(S.sheetReturn) ? S.sheetReturn : $('place-btn'); S.sheetReturn = null; back.focus({ preventScroll: true }); }
 function openPlaces() { $('sheet').hidden = false; renderSheet(); const q = $('place-q'); if (q && window.matchMedia('(min-width:640px)').matches) q.focus(); }
 function renderSheet(results, msg) {
   const sub = p => [p.admin1, p.country].filter(Boolean).join(', ');
