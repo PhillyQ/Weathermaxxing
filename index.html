@@ -426,6 +426,11 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
 .mc{background:var(--page);border-radius:14px;padding:12px 14px;min-width:0}
 .mc h4{margin:0;font-size:16px;font-weight:780}
+.mc .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mc .camlink{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--card);border-radius:999px;padding:5px 10px 5px 9px}
+.mc .camlink:hover{background:var(--panel)}
+.mc .camlink .live{width:7px;height:7px;border-radius:50%;background:var(--crit);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
+.mc .camlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mc .mrow{display:flex;gap:12px;align-items:stretch;margin-top:8px}
 .mc .gauge{width:58px;height:112px;flex:none}
 .mc .gauge text{font-size:9px;fill:var(--muted);font-weight:600}
@@ -2388,10 +2393,10 @@ const DEFAULT_PLACES = [
   { id: 'seattle', name: 'Seattle', admin1: 'Washington', country: 'US', lat: 47.6062, lon: -122.3321, tz: 'America/Los_Angeles' }
 ];
 const MOUNTAINS = [
-  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
-  { id: 'summit', name: 'Summit at Snoqualmie', lat: 47.4245, lon: -121.4166, base: 3000, top: 3765, topName: 'top of Summit West', url: 'https://www.summitatsnoqualmie.com/', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
-  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
-  { id: 'alpental', name: 'Alpental', lat: 47.4447, lon: -121.4264, base: 3140, top: 5420, topName: 'top', url: 'https://www.summitatsnoqualmie.com/', status: 'Opens with the Summit at Snoqualmie; no firm day confirmed as of Nov 10, 2026.' },
+  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', cams: 'https://www.crystalmountainresort.com/the-mountain/webcams', status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
+  { id: 'summit', name: 'Summit at Snoqualmie', lat: 47.4245, lon: -121.4166, base: 3000, top: 3765, topName: 'top of Summit West', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
+  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
+  { id: 'alpental', name: 'Alpental', lat: 47.4447, lon: -121.4264, base: 3140, top: 5420, topName: 'top', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', status: 'Opens with the Summit at Snoqualmie; no firm day confirmed as of Nov 10, 2026.' },
   { id: 'whitepass', name: 'White Pass', lat: 46.6376, lon: -121.3915, base: 4500, top: 6500, topName: 'top', url: 'https://skiwhitepass.com/', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
   { id: 'baker', name: 'Mt. Baker', lat: 48.8573, lon: -121.6644, base: 3500, top: 5089, topName: 'top', url: 'https://www.mtbaker.us/', status: 'No firm opening day confirmed as of Nov 10, 2026.' }
 ];
@@ -2968,6 +2973,12 @@ R.light = function () {
 };
 
 // ---------- mountains ----------
+function camLink(m) {
+  return h('a', { class: 'camlink', href: m.cams, target: '_blank', rel: 'noopener', 'aria-label': 'Live webcams at ' + m.name + ', opens the resort page' },
+    h('i', { class: 'live' }),
+    s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.500A2 2 0 0 1 5 6.500h2l1.500-2h7l1.500 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }), s('circle', { cx: 12, cy: 13, r: 3.600 })),
+    'Live cams');
+}
 function gauge(m, slFt) {
   const Y = ft => rnd(104 - (clamp(ft, 2500, 7500) - 2500) / 5000 * 96, 1);
   const yb = Y(m.base), ytp = Y(m.top), has = isNum(slFt), ys = has ? Y(slFt) : null;
@@ -2989,7 +3000,7 @@ R.mountains = function () {
     const r = x.r, m = x.m, sl = r.now.sl, slFt = isNum(sl) ? m2ft(sl) : null;
     const tag = !isNum(sl) ? null : sl <= ft2m(m.base) ? ['var(--snow)', 'Snow to the base'] : sl < ft2m(m.top) ? ['var(--rain)', 'Rain low, snow high'] : ['var(--serious)', 'Rain to the top'];
     const dayCells = r.days.map(o => h('div', { class: o.cls, title: o.cls === 'dry' ? 'Dry' : o.cls === 'snow' ? 'Snow to the base' : o.cls === 'mix' ? 'Rain at the base, snow up top' : 'Rain to the top' }, fDow(o.t, tz), h('b', null, o.cls === 'dry' ? 'dry' : o.cls === 'rain' ? 'rain' : rnd(o.top, 0) + ' in')));
-    return h('div', { class: 'mc' }, h('h4', null, m.name),
+    return h('div', { class: 'mc' }, h('div', { class: 'mhead' }, h('h4', null, m.name), m.cams ? camLink(m) : null),
       h('div', { class: 'mrow' }, gauge(m, slFt), h('div', { class: 'ml' }, h('div', { class: 'k' }, 'Snow level now'), h('div', { class: 'v' }, fFt(sl)), tag ? h('div', { class: 'tag' }, h('i', { style: 'background:' + tag[0] }), tag[1]) : null,
         h('div', { class: 'temps' }, 'Base ' + m.base.toLocaleString('en-US') + ' ft, ' + fT(r.now.tBase), h('br'), 'Top ' + m.top.toLocaleString('en-US') + ' ft, ' + fT(r.now.tTop)))),
       h('div', { class: 'snow3' }, h('div', null, h('b', null, rnd(r.s24.top, 0) + ' in'), '24 hours'), h('div', null, h('b', null, rnd(r.s72.top, 0) + ' in'), '3 days'), h('div', null, h('b', null, rnd(r.s168.top, 0) + ' in'), '7 days')),
