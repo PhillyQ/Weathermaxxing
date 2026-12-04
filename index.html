@@ -3209,7 +3209,7 @@ function tripBlock(reads) {
     rows.map(r => h('div', { class: 'trow' },
       h('h5', null, r.m.name),
       h('div', { class: 'tchips' },
-        r.drv && at && r.drv.leave ? h('span', { class: 'tchip' }, car.cloneNode(true), h('b', null, 'Leave by ' + fTime(r.drv.leave, tz)), ', ' + dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : '') + (r.drv.est ? ', no traffic data' : '')) : null,
+        r.drv && at && r.drv.leave ? h('span', { class: 'tchip' }, car.cloneNode(true), h('span', null, h('b', null, 'Leave by ' + fTime(r.drv.leave, tz)), ', ' + dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : '') + (r.drv.est ? ', no traffic data' : ''))) : null,
         r.drv && !at ? h('span', { class: 'tchip' }, car.cloneNode(true), dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : ''), r.drv.delay >= 300 ? h('em', { class: 'tdelay' }, 'includes ' + fDurLoose(r.drv.delay) + ' of traffic') : null) : null,
         r.road ? h('span', { class: 'tchip', title: r.road.wx ? 'Weather at the pass: ' + r.road.wx : null }, dot(roadColor[r.road.level]), r.road.hwy + (at ? ' right now: ' : ': ') + lc(r.road.cond) + (r.road.rules ? '. ' + r.road.rules : '')) : null,
         h('span', { class: 'tchip' }, r.where ? dot(r.where[0]) : null, at
