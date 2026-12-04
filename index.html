@@ -457,12 +457,12 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .mc .snow3 b{display:block;font-size:19px;color:var(--ink);font-weight:780;font-variant-numeric:tabular-nums}
 .mc .days div{background:var(--card)}
 .mc .foot{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.35}
-.trip{background:var(--page);border-radius:14px;padding:12px 14px;margin-top:10px}
+.trip{background:var(--page);border-radius:14px;padding:12px 14px;margin-top:14px}
 .trip .thead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .trip h3{margin:0;font-size:16px;font-weight:780}
 .trip .thead span{font-size:12.5px;color:var(--muted)}
-.trip .read{font-family:var(--font-read);font-size:17px;line-height:1.42;margin:8px 0 6px}
 .trip .trow{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:5px 12px;padding:10px 0 9px;border-top:1px solid var(--hair);align-items:start}
+.trip .thead + .trow{margin-top:8px}
 .trip h5{margin:3px 0 0;font-size:14.5px;font-weight:780}
 .trip .tchips{display:flex;flex-wrap:wrap;gap:6px}
 .trip .tchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:620;background:var(--panel);border-radius:10px;padding:5px 10px;line-height:1.3}
@@ -3136,18 +3136,9 @@ function tripBlock(reads) {
   rows.sort((a, b) => (a.drv ? a.drv.sec : 1e9) - (b.drv ? b.drv.sec : 1e9) || a.k - b.k);
   const dur = r => fDurLoose(r.drv.sec), dot = c => h('i', { style: 'background:' + c });
   const roadColor = { good: 'var(--good)', warn: 'var(--warn)', crit: 'var(--crit)' };
-  // the read: the closest drive, what the extra miles buy you, and any road worth knowing about
-  const said = [], near = rows[0];
-  if (near.drv) said.push(near.m.name + ' is the closest drive at ' + dur(near) + (near.road ? ', and ' + near.road.hwy + ' is ' + lc(near.road.cond) + (near.road.rules ? ' with ' + lc(near.road.rules) : '') : '') + '.');
-  const snowiest = rows.reduce((b, r) => r.snow > b.snow ? r : b, rows[0]);
-  if (snowiest.snow < 1) said.push('No real new snow is forecast at any of them in the next 24 hours.');
-  else if (snowiest !== near && snowiest.snow - near.snow >= 2) said.push(snowiest.m.name + ' has the most new snow coming, about ' + snowiest.snow + ' inches up top in the next 24 hours against ' + near.snow + ' at ' + near.m.name + (snowiest.drv && near.drv ? ', for ' + fDurLoose(snowiest.drv.sec - near.drv.sec) + ' more driving' : '') + '.');
-  else if (snowiest === near) said.push('It also has the most new snow coming, about ' + snowiest.snow + ' inches up top in the next 24 hours.');
-  rows.filter(r => r !== near && r.road && r.road.level !== 'good').forEach(r => said.push(r.road.hwy + ' to ' + r.m.name + ': ' + lc(r.road.cond) + (r.road.rules ? ', ' + lc(r.road.rules) : '') + '.'));
   const car = s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M5 16.5h14M6.5 16.5V19M17.5 16.5V19M4.5 16.5v-3.2l1.8-4.6a2 2 0 0 1 1.9-1.2h7.6a2 2 0 0 1 1.9 1.2l1.8 4.6v3.2' }), s('circle', { cx: 8, cy: 13.4, r: 1 }), s('circle', { cx: 16, cy: 13.4, r: 1 }));
   return h('div', { class: 'trip' },
     h('div', { class: 'thead' }, h('h3', null, 'Worth the drive?'), h('span', null, S.drive ? 'From ' + p.name + ', typical times with no traffic' : 'Working out drive times from ' + p.name + '…')),
-    said.length ? h('p', { class: 'read' }, said.join(' ')) : null,
     rows.map(r => h('div', { class: 'trow' },
       h('h5', null, r.m.name),
       h('div', { class: 'tchips' },
@@ -3189,8 +3180,9 @@ R.mountains = function () {
     chart(c2, { label: 'Precipitation every six hours at ' + sel.m.name, height: 110, margin: { l: 46, r: 48 }, x: bx, xTicks: bt, yFmt: v => String(v), yTickCount: 2, bars: { values: bv, color: 'var(--rain)', labelMax: true, fmt: v => v.toFixed(2) + ' in' },
       tip: k => ({ title: fDow(bx[k], tz) + ' ' + fHour(bx[k], tz), rows: [{ name: 'Precipitation', value: bv[k].toFixed(2) + ' in', color: 'var(--rain)' }] }) });
   };
-  fill('mountains-body', tripBlock(reads), h('div', { class: 'mgrid' }, cards),
+  fill('mountains-body', h('div', { class: 'mgrid' }, cards),
     h('div', { class: 'mkey' }, h('span', null, 'New snow at the top. '), h('span', null, h('i', { style: 'background:var(--snow)' }), 'Snow to the base'), h('span', null, h('i', { style: 'background:var(--rain)' }), 'Rain low, snow high'), h('span', null, h('i', { style: 'background:var(--serious)' }), 'Rain to the top'), h('span', null, 'The dotted line on each gauge is the snow level.')),
+    tripBlock(reads),
     lazy('Snow level chart, next seven days', drawChart),
     h('details', { class: 'how plain' }, h('summary', null, 'Choose mountains'), picker),
     how([
