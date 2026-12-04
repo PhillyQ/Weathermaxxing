@@ -440,6 +440,7 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .camf figcaption b{color:var(--ink);font-weight:750;margin-right:6px}
 .camvid{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#05080d}
 .camvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.camvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05080d}
 .camfoot{font-size:13.5px;margin-top:14px}
 .mc .camlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mc .mrow{display:flex;gap:12px;align-items:stretch;margin-top:8px}
@@ -2406,13 +2407,21 @@ const DEFAULT_PLACES = [
 // The Summit's webcam page embeds these seven players without naming them; each one's name shows on the video itself.
 const SUMMIT_CAMS = ['NGuSbRSJyOJLLfafRPZsW8AR5KwumAsKQehw7Gwy', '1YTKigZZMcTdoGQChDNXgUCOKbiPlb1IpAszCo7p', 'a9V1ciODovvZjDVJ7ySHFMBhfRq5Z8Dhs4wYbBMw', 'PZyoJBnQWsgYwwHoRAmjihHkxPi4lD8yZSOFkJZk', 'QOEw0n5iYoDuo29nGI2ROCZhB3nwB2KSF5jEPy99', 'QmtJtO3Wu8E9ENHmhB7piw3WgETrtRAW18bz69ib', 'fd40qLVRwed5kxqpbDiphgPpYnRZRoEP9bCGBE20'].map(id => 'https://camstreamer.com/embed/' + id + '?enablejsapi=1&rel=0&modestbranding=1&playsinline=1');
 const MOUNTAINS = [
-  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', cams: 'https://www.crystalmountainresort.com/the-mountain/webcams', camFeeds: [{ label: 'Lower mountain', name: 'Gold Hills, 5,044 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/26c86345-fe7d-43cd-80b3-a3b62cf0c195/' }, { label: 'Top', name: 'Top of Chair 6, 7,002 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/78fb7824-8f99-4159-acec-c0a83873acd7/' }], status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
+  { id: 'crystal', name: 'Crystal Mountain', lat: 46.9353, lon: -121.4747, base: 4400, top: 6872, topName: 'gondola top', url: 'https://www.crystalmountainresort.com/', cams: 'https://www.crystalmountainresort.com/the-mountain/webcams', camNoRef: true, camFeeds: [{ label: 'Lower mountain', name: 'Gold Hills, 5,044 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/26c86345-fe7d-43cd-80b3-a3b62cf0c195/' }, { label: 'Top', name: 'Top of Chair 6, 7,002 ft', src: 'https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/78fb7824-8f99-4159-acec-c0a83873acd7/' }], status: 'Announced opening day: Nov 27, 2026, conditions permitting.' },
   { id: 'summit', name: 'Summit at Snoqualmie', lat: 47.4245, lon: -121.4166, base: 3000, top: 3765, topName: 'top of Summit West', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', camPick: SUMMIT_CAMS, status: 'No firm opening day confirmed as of Nov 10, 2026.' },
-  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', camFeeds: [{ label: 'Base', name: 'Courtyard', src: 'https://player.brownrice.com/embed/stevenspasscourtyard' }, { label: 'Upper mountain', name: 'Skyline', src: 'https://player.brownrice.com/embed/stevenspassskyline' }], status: 'No firm opening day confirmed as of Nov 10, 2026.' },
+  { id: 'stevens', name: 'Stevens Pass', lat: 47.7448, lon: -121.0890, base: 4061, top: 5845, topName: 'top', url: 'https://www.stevenspass.com/', cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', camFeeds: [{ label: 'Base', name: 'Courtyard', hls: 'https://live8.brownrice.com:444/stevenspasscourtyard/stevenspasscourtyard.stream/main_playlist.m3u8', poster: 'https://player.brownrice.com/snapshot/stevenspasscourtyard', src: 'https://player.brownrice.com/embed/stevenspasscourtyard' }, { label: 'Upper mountain', name: 'Skyline', hls: 'https://streamer8.brownrice.com/stevenspassskyline/stevenspassskyline.stream/main_playlist.m3u8', poster: 'https://player.brownrice.com/snapshot/stevenspassskyline', src: 'https://player.brownrice.com/embed/stevenspassskyline' }], status: 'No firm opening day confirmed as of Nov 10, 2026.' },
   { id: 'alpental', name: 'Alpental', lat: 47.4447, lon: -121.4264, base: 3140, top: 5420, topName: 'top', url: 'https://www.summitatsnoqualmie.com/', cams: 'https://www.summitatsnoqualmie.com/webcams', camPick: SUMMIT_CAMS, status: 'Opens with the Summit at Snoqualmie; no firm day confirmed as of Nov 10, 2026.' },
   { id: 'whitepass', name: 'White Pass', lat: 46.6376, lon: -121.3915, base: 4500, top: 6500, topName: 'top', url: 'https://skiwhitepass.com/', status: 'No firm opening day confirmed as of Nov 10, 2026.' },
   { id: 'baker', name: 'Mt. Baker', lat: 48.8573, lon: -121.6644, base: 3500, top: 5089, topName: 'top', url: 'https://www.mtbaker.us/', status: 'No firm opening day confirmed as of Nov 10, 2026.' }
 ];
+// A ski area as a place you can pick, for the full forecast at the mountain itself.
+function mtnPlace(m) { return { id: 'mtn-' + m.id, name: m.name, admin1: 'Washington', country: 'US', lat: m.lat, lon: m.lon, tz: 'America/Los_Angeles' }; }
+// The place search service doesn't know most ski areas by name, so the search checks this list first.
+function mountainMatches(q) {
+  const norm = t => t.toLowerCase().replace(/[’'.]/g, '');
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  return words.length ? MOUNTAINS.filter(m => words.every(w => norm(m.name).indexOf(w) >= 0)).map(mtnPlace) : [];
+}
 const OUTLOOK = {
   asOf: 'Nov 10, 2026',
   headline: 'A very strong El Niño is in place and still building, and that tilts this winter warm in the Northwest.',
@@ -2993,8 +3002,23 @@ function camLink(m) {
     s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.500A2 2 0 0 1 5 6.500h2l1.500-2h7l1.500 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }), s('circle', { cx: 12, cy: 13, r: 3.600 })),
     'Live cams');
 }
-function camFrame(src, title) {
-  return h('div', { class: 'camvid' }, h('iframe', { src, title, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: '' }));
+const CAN_HLS = (() => { try { return !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl'); } catch (e) { return false; } })();
+// Crystal's camera host refuses pages that say where they're embedded, so those frames send no referrer.
+function camIframe(src, title, noRef) {
+  return h('iframe', { src, title, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: '', referrerpolicy: noRef ? 'no-referrer' : null });
+}
+// A feed with a direct stream plays in the page's own player (muted, starts on its own, works on iPhone);
+// if the stream fails or the browser can't play it, the resort's own player takes its place.
+function camFrame(f, title, noRef) {
+  if (typeof f === 'string') f = { src: f };
+  const box = h('div', { class: 'camvid' });
+  if (f.hls && CAN_HLS) {
+    const v = h('video', { src: f.hls, poster: f.poster || null, title, muted: true, autoplay: true, playsinline: true, controls: true, preload: 'auto' });
+    v.muted = true;
+    v.addEventListener('error', () => { box.textContent = ''; box.appendChild(camIframe(f.src, title, noRef)); }, { once: true });
+    box.appendChild(v);
+  } else box.appendChild(camIframe(f.src, title, noRef));
+  return box;
 }
 function openCams(m, from) { S.camI = 0; S.sheetReturn = from; $('sheet').hidden = false; renderCams(m); }
 function renderCams(m) {
@@ -3002,9 +3026,9 @@ function renderCams(m) {
   fill('sheet', h('div', { class: 'sheet-body cams', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live cameras at ' + m.name },
     h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h('h2', null, h('i', { class: 'live' }), m.name), h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Done')),
     pick ? [h('div', { class: 'pills', role: 'group', 'aria-label': 'Camera' }, pick.map((u, i) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(i === S.camI), onclick: () => { S.camI = i; renderCams(m); } }, String(i + 1)))),
-      h('figure', { class: 'camf' }, camFrame(pick[S.camI], m.name + ', camera ' + (S.camI + 1))),
+      h('figure', { class: 'camf' }, camFrame(pick[S.camI], m.name + ', camera ' + (S.camI + 1), m.camNoRef)),
       h('p', { class: 'sub' }, 'The Summit doesn’t name its cameras on its site, so they’re numbered here.')]
-      : m.camFeeds.map(f => h('figure', { class: 'camf' }, h('figcaption', null, h('b', null, f.label), f.name), camFrame(f.src, m.name + ', ' + f.name))),
+      : m.camFeeds.map(f => h('figure', { class: 'camf' }, h('figcaption', null, h('b', null, f.label), f.name), camFrame(f, m.name + ', ' + f.name, m.camNoRef))),
     h('p', { class: 'camfoot' }, ext(m.cams, 'Every camera on the resort’s site'))));
 }
 function gauge(m, slFt) {
@@ -3469,7 +3493,7 @@ function removePlace(id) {
 }
 
 // ---------- the place chooser ----------
-function closeSheet() { const sh = $('sheet'); sh.hidden = true; sh.textContent = ''; const back = S.sheetReturn && document.contains(S.sheetReturn) ? S.sheetReturn : $('place-btn'); S.sheetReturn = null; back.focus({ preventScroll: true }); }
+function closeSheet() { const sh = $('sheet'); sh.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); sh.hidden = true; sh.textContent = ''; const back = S.sheetReturn && document.contains(S.sheetReturn) ? S.sheetReturn : $('place-btn'); S.sheetReturn = null; back.focus({ preventScroll: true }); }
 function openPlaces() { $('sheet').hidden = false; renderSheet(); const q = $('place-q'); if (q && window.matchMedia('(min-width:640px)').matches) q.focus(); }
 function renderSheet(results, msg) {
   const sub = p => [p.admin1, p.country].filter(Boolean).join(', ');
@@ -3487,8 +3511,10 @@ async function doSearch() {
   const q = ($('place-q').value || '').trim();
   if (q.length < 2) return;
   renderSheet(null, 'Searching…');
-  try { const r = await geocode(q); renderSheet(r, r.length ? 'Pick one to add it.' : 'Nothing found for that name. Try the nearest town.'); const el = $('place-q'); if (el) el.value = q; }
-  catch (e) { renderSheet(null, S.blocked ? 'Place search needs the live version of this page.' : 'The search did not go through. ' + e.message + '.'); }
+  const local = mountainMatches(q);
+  try { const r = local.concat(await geocode(q)); renderSheet(r, r.length ? 'Pick one to add it.' : 'Nothing found for that name. Try the nearest town.'); }
+  catch (e) { if (local.length) renderSheet(local, 'Pick one to add it.'); else renderSheet(null, S.blocked ? 'Place search needs the live version of this page.' : 'The search did not go through. ' + e.message + '.'); }
+  const el = $('place-q'); if (el) el.value = q;
 }
 function useHere() {
   $('sheet').hidden = false;
@@ -3513,6 +3539,11 @@ function tick(force) {
 function init() {
   S.places = store.get('places', null) || DEFAULT_PLACES.map(p => Object.assign({}, p));
   if (!S.places.length) S.places = DEFAULT_PLACES.map(p => Object.assign({}, p));
+  // One time on each device: add Stevens Pass to the saved places (removable like any other).
+  if (!store.get('added-stevens', false)) {
+    if (!S.places.find(p => p.id === 'mtn-stevens')) { S.places.push(mtnPlace(MOUNTAINS.find(m => m.id === 'stevens'))); store.set('places', S.places); }
+    store.set('added-stevens', true);
+  }
   S.placeId = store.get('place', S.places[0].id);
   if (!S.places.find(p => p.id === S.placeId)) S.placeId = S.places[0].id;
   S.settings = Object.assign({ runs: 'neutral', mtn: ['crystal', 'summit', 'stevens'] }, store.get('settings', {}));
