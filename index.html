@@ -1814,9 +1814,11 @@ const TOMTOM_KEY = '11hCM9qHXn0OjOR1bgHfExVgebClkkEV';
 async function fetchTraffic(p, list) {
   const o = p.lat.toFixed(5) + ',' + p.lon.toFixed(5), by = {};
   await Promise.all(list.map(async m => {
-    const e = (ACCESS[m.id] || {}).end || [m.lat, m.lon];
+    const a = ACCESS[m.id] || {}, e = a.end || [m.lat, m.lon], ll = c => c[0].toFixed(5) + ',' + c[1].toFixed(5);
+    const ask = stops => getJSON('https://api.tomtom.com/routing/1/calculateRoute/' + stops.join(':') + '/json?key=' + TOMTOM_KEY + '&traffic=true&travelMode=car&routeType=fastest', 15000);
     try {
-      const j = await getJSON('https://api.tomtom.com/routing/1/calculateRoute/' + o + ':' + e[0].toFixed(5) + ',' + e[1].toFixed(5) + '/json?key=' + TOMTOM_KEY + '&traffic=true&travelMode=car&routeType=fastest', 15000);
+      // TomTom knows about winter pass closures; when that leaves no direct route, go the way that stays open
+      let j; try { j = await ask([o, ll(e)]); } catch (x) { if (!a.via) throw x; j = await ask([o, ll(a.via), ll(e)]); }
       const sm = j && j.routes && j.routes[0] && j.routes[0].summary;
       if (sm && isNum(sm.travelTimeInSeconds)) by[m.id] = { sec: sm.travelTimeInSeconds, delay: sm.trafficDelayInSeconds || 0, mi: isNum(sm.lengthInMeters) ? sm.lengthInMeters / 1609.34 : null };
     } catch (err) { /* one route missing is not fatal */ }
@@ -1831,6 +1833,11 @@ async function fetchDrives(p, list) {
   if (!j || j.code !== 'Ok' || !j.durations) throw new Error('The routing service did not answer');
   const by = {};
   list.forEach((m, i) => { const sec = j.durations[0][i + 1], d = j.distances ? j.distances[0][i + 1] : null; if (isNum(sec)) by[m.id] = { sec, mi: isNum(d) ? d / 1609.34 : null }; });
+  // the road map does not know about winter closures, so a mountain with an open-all-winter approach always goes that way
+  await Promise.all(list.filter(m => (ACCESS[m.id] || {}).via).map(async m => {
+    const a = ACCESS[m.id], e = a.end || [m.lat, m.lon], pt = c => c[1].toFixed(5) + ',' + c[0].toFixed(5);
+    try { const r = await getJSON('https://router.project-osrm.org/route/v1/driving/' + [pt(pts[0]), pt(a.via), pt(e)].join(';') + '?overview=false', 15000); if (r && r.routes && r.routes[0]) by[m.id] = { sec: r.routes[0].duration, mi: r.routes[0].distance / 1609.34 }; } catch (x) { /* keep the direct estimate */ }
+  }));
   return { fetched: Date.now(), by };
 }
 
@@ -2488,7 +2495,7 @@ const MOUNTAINS = [
 ];
 // The road to each mountain: the WSDOT pass report that covers it, and where the drive ends if not at the mountain's own point.
 const ACCESS = {
-  crystal: { pass: 'Crystal to Greenwater', hwy: 'SR 410', note: 'SR 410 to Crystal Mountain Boulevard, then the climb up to the base.' },
+  crystal: { pass: 'Crystal to Greenwater', hwy: 'SR 410', via: [47.2043, -121.9915], note: 'SR 410 to Crystal Mountain Boulevard, then the climb up to the base. When Chinook Pass is closed for winter, the drive from the east side goes around through Enumclaw.' },
   summit: { pass: 'Snoqualmie Pass', hwy: 'I-90', note: 'Right off I-90 at the top of Snoqualmie Pass.', end: [47.4235, -121.4135] },
   alpental: { pass: 'Snoqualmie Pass', hwy: 'I-90', note: 'Off I-90 at Snoqualmie Pass, then a short way up Alpental Road.' },
   stevens: { pass: 'Stevens Pass', hwy: 'US 2', note: 'US 2, mostly two lanes, to the base at the top of the pass.' },
@@ -3542,6 +3549,7 @@ async function loadTrip(force) {
   S.driveBusy = key;
   let v = await run('drive', () => fetchTraffic(p, list));
   if (!v) v = (c && c.key === key && !c.live && Date.now() - c.fetched < 7 * DAY) ? c : await run('drive', () => fetchDrives(p, list));
+  else if (list.some(m => !v.by[m.id])) { try { const est = await fetchDrives(p, list.filter(m => !v.by[m.id])); Object.keys(est.by).forEach(k => { v.by[k] = est.by[k]; }); } catch (x) { /* that mountain just shows no drive time */ } }
   S.driveBusy = null;
   if (v && place().id === p.id) { v.key = key; S.drive = v; store.set('drv:' + p.id, v); draw(['mountains']); }
 }
