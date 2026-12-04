@@ -472,6 +472,14 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .trip .tctl .btn{border-radius:999px;padding:6px 12px;font-size:13.5px}
 .trip .tctl select{border:1px solid var(--axis);background:transparent;border-radius:999px;padding:6px 10px;font-size:13.5px;font-weight:600;color:var(--ink);min-width:0}
 .trip .tchip b{font-weight:780}
+.trip .tbtn{appearance:none;border:0;cursor:pointer;font-family:inherit;color:inherit;text-align:left}
+.trip .tbtn:hover{background:var(--hair)}
+.trip .tbtn svg{width:15px;height:15px;opacity:.75}
+.trip .tbtn[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--ink-2)}
+.trip .tcam{grid-column:2;margin:4px 0 2px;max-width:420px}
+.trip .tcam img{width:100%;border-radius:10px;display:block;background:var(--panel)}
+.trip .tcam figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+@media (max-width:560px){.trip .tcam{grid-column:1}}
 .trip .tdelay{font-style:normal;color:var(--serious);font-weight:700}
 .trip .tnote{grid-column:2;font-size:12.5px;color:var(--muted)}
 @media (max-width:560px){.trip .trow{grid-template-columns:1fr}.trip .tnote{grid-column:1}}
@@ -1813,6 +1821,22 @@ async function fetchRoads() {
   if (!j || !Array.isArray(j.features)) throw new Error('WSDOT sent no pass reports');
   return { fetched: Date.now(), list: j.features.map(f => f.attributes || {}) };
 }
+// Measured snow depth now and about 24 hours earlier at each mountain's SNOTEL station.
+async function fetchMeasured(list) {
+  const trips = [...new Set(list.map(m => (SNOTEL[m.id] || [])[0]).filter(Boolean))];
+  if (!trips.length) return { fetched: Date.now(), by: {} };
+  const tz = 'America/Los_Angeles', stamp = ms => { const z = zparts(ms, tz); return z.y + '-' + pad2(z.m) + '-' + pad2(z.d) + ' ' + pad2(z.h) + ':00'; };
+  const j = await getJSON('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + trips.join(',') + '&elements=SNWD&duration=HOURLY&beginDate=' + encodeURIComponent(stamp(Date.now() - 32 * HOUR)) + '&endDate=' + encodeURIComponent(stamp(Date.now() + HOUR)) + '&periodRef=END&returnFlags=false&returnOriginalValues=false&returnSuspectData=false', 15000);
+  const by = {};
+  (Array.isArray(j) ? j : []).forEach(st => {
+    const vals = (((st.data || [])[0] || {}).values || []).filter(v => isNum(v.value)).map(v => ({ t: Date.parse(v.date.replace(' ', 'T') + 'Z'), v: v.value }));
+    if (!vals.length) return;
+    const last = vals[vals.length - 1], target = last.t - DAY;
+    const prior = vals.reduce((b, v) => Math.abs(v.t - target) < Math.abs(b.t - target) ? v : b, vals[0]);
+    by[st.stationTriplet] = { depth: last.v, change: Math.abs(prior.t - target) <= 3 * HOUR ? last.v - prior.v : null };
+  });
+  return { fetched: Date.now(), by };
+}
 // Drive time with live traffic from TomTom (free plan, about 2,500 routes a day). The key is public by design; with no card on file the worst case is the free allowance running out, and then the road map below takes over.
 const TOMTOM_KEY = '11hCM9qHXn0OjOR1bgHfExVgebClkkEV';
 async function fetchTraffic(p, list, at) {
@@ -2501,11 +2525,11 @@ const MOUNTAINS = [
 ];
 // The road to each mountain: the WSDOT pass report that covers it, and where the drive ends if not at the mountain's own point.
 const ACCESS = {
-  crystal: { pass: 'Crystal to Greenwater', hwy: 'SR 410', via: [47.2043, -121.9915], note: 'SR 410 to Crystal Mountain Boulevard, then the climb up to the base. When Chinook Pass is closed for winter, the drive from the east side goes around through Enumclaw.' },
-  summit: { pass: 'Snoqualmie Pass', hwy: 'I-90', note: 'Right off I-90 at the top of Snoqualmie Pass.', end: [47.4235, -121.4135] },
-  alpental: { pass: 'Snoqualmie Pass', hwy: 'I-90', note: 'Off I-90 at Snoqualmie Pass, then a short way up Alpental Road.' },
-  stevens: { pass: 'Stevens Pass', hwy: 'US 2', note: 'US 2, mostly two lanes, to the base at the top of the pass.' },
-  whitepass: { pass: 'White Pass', hwy: 'US 12', note: 'US 12 to the base at the top of the pass.' },
+  crystal: { pass: 'Crystal to Greenwater', hwy: 'SR 410', via: [47.2043, -121.9915], note: 'SR 410 to Crystal Mountain Boulevard, then the climb up to the base. When Chinook Pass is closed for winter, the drive from the east side goes around through Enumclaw. WSDOT has no camera on this road.' },
+  summit: { pass: 'Snoqualmie Pass', hwy: 'I-90', cam: ['https://images.wsdot.wa.gov/sc/090VC05200.jpg', 'I-90 at the Snoqualmie summit'], note: 'Right off I-90 at the top of Snoqualmie Pass.', end: [47.4235, -121.4135] },
+  alpental: { pass: 'Snoqualmie Pass', hwy: 'I-90', cam: ['https://images.wsdot.wa.gov/sc/090VC05200.jpg', 'I-90 at the Snoqualmie summit'], note: 'Off I-90 at Snoqualmie Pass, then a short way up Alpental Road.' },
+  stevens: { pass: 'Stevens Pass', hwy: 'US 2', cam: ['https://images.wsdot.wa.gov/nc/002vc06430.jpg', 'US 2 at Stevens Pass, by the ski lodge'], note: 'US 2, mostly two lanes, to the base at the top of the pass.' },
+  whitepass: { pass: 'White Pass', hwy: 'US 12', cam: ['https://images.wsdot.wa.gov/sc/012vc15095.jpg', 'US 12 at the White Pass summit'], note: 'US 12 to the base at the top of the pass.' },
   baker: { pass: 'Mt. Baker Hwy', hwy: 'SR 542', note: 'The Mt. Baker Highway past Glacier, to the ski area near the end of the road.' }
 };
 // A ski area as a place you can pick, for the full forecast at the mountain itself.
@@ -2516,6 +2540,24 @@ function mountainMatches(q) {
   const words = norm(q).split(/\s+/).filter(Boolean);
   return words.length ? MOUNTAINS.filter(m => words.every(w => norm(m.name).indexOf(w) >= 0)).map(mtnPlace) : [];
 }
+// Each resort's own daily report, for lifts running and what fell. Linked instead of typed in, so it never goes stale.
+const REPORTS = {
+  crystal: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams',
+  summit: 'https://www.summitatsnoqualmie.com/mountain-report',
+  alpental: 'https://www.summitatsnoqualmie.com/mountain-report',
+  stevens: 'https://www.stevenspass.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx',
+  whitepass: 'https://skiwhitepass.com/the-mountain/snow-report',
+  baker: 'https://www.mtbaker.us/snow-report/'
+};
+// The nearest NRCS SNOTEL snow station to each mountain: hourly measured snow depth, no key needed.
+const SNOTEL = {
+  crystal: ['642:WA:SNTL', 'Morse Lake', 5400],
+  summit: ['672:WA:SNTL', 'Olallie Meadows', 4010],
+  alpental: ['672:WA:SNTL', 'Olallie Meadows', 4010],
+  stevens: ['791:WA:SNTL', 'Stevens Pass', 3940],
+  whitepass: ['863:WA:SNTL', 'White Pass', 4440],
+  baker: ['909:WA:SNTL', 'Wells Creek', 4040]
+};
 const OUTLOOK = {
   asOf: 'Nov 10, 2026',
   headline: 'A very strong El Niño is in place and still building, and that tilts this winter warm in the Northwest.',
@@ -3168,6 +3210,7 @@ function snowTopBetween(m, d, from, to) {
   }
   return any ? mm / 2.54 : null;
 }
+const camIcon = s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M3 8.5A2 2 0 0 1 5 6.5h2l1.5-2h7l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }), s('circle', { cx: 12, cy: 13, r: 3.6 }));
 function tripControls() {
   const t = S.trip, tz = 'America/Los_Angeles';
   const set = patch => { Object.assign(S.trip, patch); store.set('trip-time', S.trip.time); renderOne('mountains'); loadArrive(); };
@@ -3211,10 +3254,22 @@ function tripBlock(reads) {
       h('div', { class: 'tchips' },
         r.drv && at && r.drv.leave ? h('span', { class: 'tchip' }, car.cloneNode(true), h('span', null, h('b', null, 'Leave by ' + fTime(r.drv.leave, tz)), ', ' + dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : '') + (r.drv.est ? ', no traffic data' : ''))) : null,
         r.drv && !at ? h('span', { class: 'tchip' }, car.cloneNode(true), dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : ''), r.drv.delay >= 300 ? h('em', { class: 'tdelay' }, 'includes ' + fDurLoose(r.drv.delay) + ' of traffic') : null) : null,
-        r.road ? h('span', { class: 'tchip', title: r.road.wx ? 'Weather at the pass: ' + r.road.wx : null }, dot(roadColor[r.road.level]), r.road.hwy + (at ? ' right now: ' : ': ') + lc(r.road.cond) + (r.road.rules ? '. ' + r.road.rules : '')) : null,
+        r.road ? (() => {
+          const a = ACCESS[r.m.id] || {}, txt = r.road.hwy + (at ? ' right now: ' : ': ') + lc(r.road.cond) + (r.road.rules ? '. ' + r.road.rules : '');
+          if (!a.cam) return h('span', { class: 'tchip', title: r.road.wx ? 'Weather at the pass: ' + r.road.wx : null }, dot(roadColor[r.road.level]), txt);
+          const open = !!(S.roadCam && S.roadCam[r.m.id]);
+          return h('button', { class: 'tchip tbtn', type: 'button', 'aria-expanded': String(open), title: open ? 'Hide the pass camera' : 'Show the WSDOT camera at the pass', onclick: () => { S.roadCam = S.roadCam || {}; S.roadCam[r.m.id] = !open; renderOne('mountains'); } }, dot(roadColor[r.road.level]), txt, camIcon.cloneNode(true));
+        })() : null,
         h('span', { class: 'tchip' }, r.where ? dot(r.where[0]) : null, at
           ? (r.snow == null ? 'Beyond the 7-day forecast' : (r.snow >= 1 ? r.snow + ' in new up top in the day before you arrive' : 'No new snow in the day before you arrive') + (r.where ? '. ' + r.where[1] + ' when you get there' : ''))
-          : (r.snow >= 1 ? r.snow + ' in new up top, next 24 hours' : 'No new snow, next 24 hours') + (r.where ? '. ' + r.where[1] : ''))),
+          : (r.snow >= 1 ? r.snow + ' in new up top, next 24 hours' : 'No new snow, next 24 hours') + (r.where ? '. ' + r.where[1] : '')),
+        (() => {
+          const st = SNOTEL[r.m.id], ob = st && S.measured && S.measured.by[st[0]];
+          if (!ob) return null;
+          const ch = ob.change, chTxt = ch == null ? '' : ch >= 1 ? ', up ' + Math.round(ch) + ' in since this time yesterday' : ch <= -1 ? ', down ' + Math.round(-ch) + ' in since this time yesterday' : ', no change since this time yesterday';
+          return h('span', { class: 'tchip', title: 'NRCS SNOTEL station ' + st[1] + ', ' + st[2].toLocaleString('en-US') + ' ft. Depth goes down as snow settles or melts, so a small drop is normal.' }, ch >= 1 ? dot('var(--snow)') : null, 'Measured at ' + st[1] + ' (' + st[2].toLocaleString('en-US') + ' ft): ' + Math.round(ob.depth) + ' in on the ground' + chTxt);
+        })()),
+      S.roadCam && S.roadCam[r.m.id] && (ACCESS[r.m.id] || {}).cam ? h('figure', { class: 'tcam' }, h('img', { src: ACCESS[r.m.id].cam[0] + '?t=' + Math.floor(Date.now() / 120000), alt: 'WSDOT camera: ' + ACCESS[r.m.id].cam[1], loading: 'lazy' }), h('figcaption', null, 'WSDOT camera, ' + ACCESS[r.m.id].cam[1] + '. Updates every few minutes.' + (r.road.wx ? ' Weather at the pass: ' + lc(r.road.wx) + '.' : ''))) : null,
       ACCESS[r.m.id] ? h('div', { class: 'tnote' }, ACCESS[r.m.id].note) : null)));
 }
 R.mountains = function () {
@@ -3234,7 +3289,7 @@ R.mountains = function () {
         h('div', { class: 'temps' }, 'Base ' + m.base.toLocaleString('en-US') + ' ft, ' + fT(r.now.tBase), h('br'), 'Top ' + m.top.toLocaleString('en-US') + ' ft, ' + fT(r.now.tTop)))),
       h('div', { class: 'snow3' }, h('div', null, h('b', null, rnd(r.s24.top, 0) + ' in'), '24 hours'), h('div', null, h('b', null, rnd(r.s72.top, 0) + ' in'), '3 days'), h('div', null, h('b', null, rnd(r.s168.top, 0) + ' in'), '7 days')),
       h('div', { class: 'days' }, dayCells),
-      h('div', { class: 'foot' }, (r.learner ? 'First beginner-friendly day: ' + fDowLong(r.learner.t, tz) + '. ' : 'No beginner-friendly day this week. ') + m.status + ' ', ext(m.url, 'Resort site')));
+      h('div', { class: 'foot' }, (r.learner ? 'First beginner-friendly day: ' + fDowLong(r.learner.t, tz) + '. ' : 'No beginner-friendly day this week. ') + '', ext(REPORTS[m.id] || m.url, 'Today’s lift and snow report')));
   });
   const drawChart = host => {
     const sel = reads.find(x => x.m.id === S.mtnSel), c1 = h('div'), c2 = h('div');
@@ -3345,7 +3400,7 @@ function ordinal(n) { const s2 = ['th', 'st', 'nd', 'rd'], v = n % 100; return n
 
 R.foot = function () {
   const us = isUS(place());
-  const names = { wx: us ? 'Weather forecast (National Weather Service, with UV and pressure from Open-Meteo)' : 'Weather forecast (Open-Meteo)', radar: 'Rain right now (NEXRAD radar, through Iowa State University’s mesonet)', o3: 'Ozone layer (NASA POWER, satellite data a few days behind)', aq: 'Air quality (Open-Meteo, CAMS model)', alerts: 'Alerts (National Weather Service)', nws: 'Written forecast and nearest station (National Weather Service)', afd: 'Forecaster discussion (National Weather Service)', cpc: '6 to 14 day outlook (NOAA Climate Prediction Center)', mtn: 'Mountain forecast (Open-Meteo)', roads: 'Mountain pass reports (WSDOT)', drive: S.drive && !S.drive.live ? 'Drive times (OSRM road map, no live traffic; TomTom did not answer)' : 'Drive times (TomTom, live traffic)', hist: 'Daily history since 1991 (Open-Meteo, ERA5)' };
+  const names = { wx: us ? 'Weather forecast (National Weather Service, with UV and pressure from Open-Meteo)' : 'Weather forecast (Open-Meteo)', radar: 'Rain right now (NEXRAD radar, through Iowa State University’s mesonet)', o3: 'Ozone layer (NASA POWER, satellite data a few days behind)', aq: 'Air quality (Open-Meteo, CAMS model)', alerts: 'Alerts (National Weather Service)', nws: 'Written forecast and nearest station (National Weather Service)', afd: 'Forecaster discussion (National Weather Service)', cpc: '6 to 14 day outlook (NOAA Climate Prediction Center)', mtn: 'Mountain forecast (Open-Meteo)', roads: 'Mountain pass reports and cameras (WSDOT)', snowobs: 'Measured snow (NRCS SNOTEL stations)', drive: S.drive && !S.drive.live ? 'Drive times (OSRM road map, no live traffic; TomTom did not answer)' : 'Drive times (TomTom, live traffic)', hist: 'Daily history since 1991 (Open-Meteo, ERA5)' };
   const fellBack = { 'nws-only': 'Weather forecast: Open-Meteo did not answer, so UV and pressure are missing. The rest came from the National Weather Service ', om: 'Weather forecast: the National Weather Service did not answer, so this is Open-Meteo’s forecast, loaded ' };
   const items = Object.keys(names).map(k => { const st = S.status[k] || {}; if (st.state === 'ok' && k === 'wx' && S.wx && fellBack[S.wx.source] && us) return h('li', null, h('i', { class: 'dot warn' }), h('span', null, fellBack[S.wx.source] + fAgo(st.at))); if (st.state === 'ok' && k === 'mtn' && S.mtn && S.mtn.source === 'nws') return h('li', null, h('i', { class: 'dot warn' }), h('span', null, 'Mountain forecast: Open-Meteo did not answer, so this came from the National Weather Service ' + fAgo(st.at))); const cls = st.state === 'ok' ? 'good' : st.state === 'error' ? 'crit' : st.state === 'loading' ? 'warn' : ''; return h('li', null, h('i', { class: 'dot ' + cls }), h('span', null, names[k] + ': ' + (S.blocked ? 'not available in this copy' : st.state === 'ok' ? 'loaded ' + fAgo(st.at) : st.state === 'error' ? 'failed. ' + st.msg : st.state === 'loading' ? 'loading' : st.state === 'skip' ? 'not used for this place' : 'waiting'))); });
   fill('foot-status', items);
@@ -3587,6 +3642,7 @@ async function loadTrip(force) {
   const p = place();
   if (!inNorthwest(p)) { setStatus('roads', 'skip'); setStatus('drive', 'skip'); return; }
   const list = MOUNTAINS.filter(m => S.settings.mtn.indexOf(m.id) >= 0);
+  if (force || !S.measured || Date.now() - S.measured.fetched > 30 * 60000) run('snowobs', () => fetchMeasured(list)).then(v => { if (v) { S.measured = v; draw(['mountains']); } });
   if (force || !S.roads || Date.now() - S.roads.fetched > 15 * 60000) run('roads', fetchRoads).then(v => { if (v) { S.roads = v; draw(['mountains']); } });
   const key = p.lat.toFixed(3) + ',' + p.lon.toFixed(3) + '|' + list.map(m => m.id).join(',');
   const fresh = d => d && d.key === key && d.live && Date.now() - d.fetched < 10 * 60000;
