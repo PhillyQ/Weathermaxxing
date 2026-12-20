@@ -442,6 +442,14 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .camvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .camvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05080d}
 .camfoot{font-size:13.5px;margin-top:14px}
+.cams .camgrp{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 0 -6px}
+.cams .roadline{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:1.4;margin:10px 0 0}
+.cams .roadline i{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.roadcam .roadimg{appearance:none;border:0;padding:0;margin:0;display:block;width:100%;cursor:pointer;background:var(--panel);border-radius:12px;overflow:hidden;min-height:160px}
+.roadcam .roadimg img{display:block;width:100%;height:auto}
+.roadnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
+.roadnav .btn[disabled]{opacity:.4;cursor:default}
+.trip .troad{margin:8px 0 2px}
 .mc .camlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mc .mrow{display:flex;gap:12px;align-items:stretch;margin-top:8px}
 .mc .gauge{width:58px;height:112px;flex:none}
@@ -2526,11 +2534,36 @@ const MOUNTAINS = [
 // The road to each mountain: the WSDOT pass report that covers it, and where the drive ends if not at the mountain's own point.
 const ACCESS = {
   crystal: { pass: 'Crystal to Greenwater', hwy: 'SR 410', via: [47.2043, -121.9915], note: 'SR 410 to Crystal Mountain Boulevard, then the climb up to the base. When Chinook Pass is closed for winter, the drive from the east side goes around through Enumclaw. WSDOT has no camera on this road.' },
-  summit: { pass: 'Snoqualmie Pass', hwy: 'I-90', cam: ['https://images.wsdot.wa.gov/sc/090VC05200.jpg', 'I-90 at the Snoqualmie summit'], note: 'Right off I-90 at the top of Snoqualmie Pass.', end: [47.4235, -121.4135] },
-  alpental: { pass: 'Snoqualmie Pass', hwy: 'I-90', cam: ['https://images.wsdot.wa.gov/sc/090VC05200.jpg', 'I-90 at the Snoqualmie summit'], note: 'Off I-90 at Snoqualmie Pass, then a short way up Alpental Road.' },
+  summit: { pass: 'Snoqualmie Pass', hwy: 'I-90', roadCams: true, note: 'Right off I-90 at the top of Snoqualmie Pass.', end: [47.4235, -121.4135] },
+  alpental: { pass: 'Snoqualmie Pass', hwy: 'I-90', roadCams: true, note: 'Off I-90 at Snoqualmie Pass, then a short way up Alpental Road.' },
   stevens: { pass: 'Stevens Pass', hwy: 'US 2', cam: ['https://images.wsdot.wa.gov/nc/002vc06430.jpg', 'US 2 at Stevens Pass, by the ski lodge'], note: 'US 2, mostly two lanes, to the base at the top of the pass.' },
   whitepass: { pass: 'White Pass', hwy: 'US 12', cam: ['https://images.wsdot.wa.gov/sc/012vc15095.jpg', 'US 12 at the White Pass summit'], note: 'US 12 to the base at the top of the pass.' },
   baker: { pass: 'Mt. Baker Hwy', hwy: 'SR 542', note: 'The Mt. Baker Highway past Glacier, to the ski area near the end of the road.' }
+};
+// WSDOT road cameras on the drive over Snoqualmie Pass and on to Yakima, in driving order from the west side.
+const wcam = (file, name, where) => ({ img: 'https://images.wsdot.wa.gov/' + file, name, where });
+const ROAD_CAMS = {
+  title: 'I-90 road cameras', pass: 'summit', more: 'https://wsdot.com/travel/real-time/mountainpasses/Snoqualmie', start: 'Summit',
+  groups: [
+    { name: 'Over the pass, west to east', cams: [
+      wcam('sc/090VC04680.jpg', 'Denny Creek', 'I-90 milepost 47, west side of the pass'),
+      wcam('sc/090VC04810.jpg', 'Asahel Curtis', 'I-90 milepost 48, west side of the pass'),
+      wcam('sc/090VC05130.jpg', 'Franklin Falls', 'I-90 milepost 51, just west of the summit'),
+      wcam('sc/090VC05200.jpg', 'Summit', 'I-90 milepost 52, the top of Snoqualmie Pass'),
+      wcam('sc/090VC05347.jpg', 'East Summit', 'I-90 milepost 53, just east of the summit'),
+      wcam('sc/090VC05517.jpg', 'Hyak', 'I-90 milepost 55, east side of the pass'),
+      wcam('sc/090VC05771.jpg', 'Keechelus', 'I-90 milepost 58, along Keechelus Lake'),
+      wcam('sc/090VC06173.jpg', 'Stampede Pass', 'I-90 milepost 62, east side of the pass'),
+      wcam('sc/090VC07060.jpg', 'Easton', 'I-90 milepost 71') ] },
+    { name: 'On to Yakima', cams: [
+      wcam('sc/090VC08460.jpg', 'Cle Elum', 'I-90 milepost 85'),
+      wcam('sc/090VC08940.jpg', 'Indian John Hill', 'I-90 milepost 89'),
+      wcam('sc/090VC09212.jpg', 'Elk Heights', 'I-90 milepost 92'),
+      wcam('sc/090vc10603.jpg', 'Ellensburg', 'I-90 milepost 106'),
+      wcam('sc/090vc11000.jpg', 'I-82 turnoff', 'I-90 milepost 110, where I-82 leaves for Yakima'),
+      wcam('sc/082VC02240.jpg', 'Selah Creek', 'I-82 milepost 22, between Ellensburg and Yakima'),
+      wcam('sc/082VC03128.jpg', 'North Yakima', 'I-82 milepost 31, at the US 12 interchange') ] }
+  ]
 };
 // A ski area as a place you can pick, for the full forecast at the mountain itself.
 function mtnPlace(m) { return { id: 'mtn-' + m.id, name: m.name, admin1: 'Washington', country: 'US', lat: m.lat, lon: m.lon, tz: 'America/Los_Angeles' }; }
@@ -3170,6 +3203,35 @@ function renderCams(m) {
     m.camPick ? h('p', { class: 'sub' }, 'The Summit doesn’t name its cameras on its site, so they’re numbered here.') : null,
     h('p', { class: 'camfoot' }, ext(m.cams, 'Every camera on the resort’s site'))));
 }
+// Road cameras: one still picture at a time with a button for each, grouped along the drive. Tapping the picture goes to the next one.
+function roadCamList() { return ROAD_CAMS.groups.reduce((a, g) => a.concat(g.cams), []); }
+function openRoadCams(from) { const all = roadCamList(); S.roadI = Math.max(0, all.findIndex(c => c.name === ROAD_CAMS.start)); S.sheetReturn = from; $('sheet').hidden = false; renderRoadCams(); }
+function renderRoadCams() {
+  const all = roadCamList(), i = Math.min(S.roadI || 0, all.length - 1), c = all[i];
+  const go = k => { S.roadI = (k + all.length) % all.length; renderRoadCams(); };
+  const rd = roadFor({ id: ROAD_CAMS.pass });
+  const roadColor = { good: 'var(--good)', warn: 'var(--warn)', crit: 'var(--crit)' };
+  const was = $('sheet').querySelector('.sheet-body'), top = was ? was.scrollTop : 0;
+  let n = 0;
+  stopVideos($('sheet'));
+  fill('sheet', h('div', { class: 'sheet-body cams', role: 'dialog', 'aria-modal': 'true', 'aria-label': ROAD_CAMS.title },
+    h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h('h2', null, ROAD_CAMS.title), h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Done')),
+    rd ? h('p', { class: 'roadline' }, h('i', { style: 'background:' + roadColor[rd.level] }), h('span', null, h('b', null, 'Snoqualmie Pass: '), lc(rd.cond) + (rd.rules ? '. ' + rd.rules : '') + (rd.wx ? '. Weather at the pass: ' + lc(rd.wx) : '') + '.')) : null,
+    h('figure', { class: 'camf roadcam' },
+      h('figcaption', null, h('b', null, c.name), c.where),
+      h('button', { class: 'roadimg', type: 'button', 'aria-label': 'Next camera', onclick: () => go(i + 1) },
+        h('img', { src: c.img + '?t=' + Math.floor(Date.now() / 120000), alt: 'WSDOT camera: ' + c.name + ', ' + c.where }))),
+    h('div', { class: 'roadnav' },
+      h('button', { class: 'btn', type: 'button', disabled: i === 0 ? true : null, onclick: () => go(i - 1) }, '← West'),
+      h('span', null, (i + 1) + ' of ' + all.length),
+      h('button', { class: 'btn', type: 'button', disabled: i === all.length - 1 ? true : null, onclick: () => go(i + 1) }, 'East →')),
+    ROAD_CAMS.groups.map(g => [
+      h('div', { class: 'camgrp' }, g.name),
+      h('div', { class: 'pills', role: 'group', 'aria-label': g.name }, g.cams.map(x => { const k = n++; return h('button', { class: 'btn', type: 'button', 'aria-pressed': String(k === i), onclick: () => go(k) }, x.name); }))
+    ]),
+    h('p', { class: 'camfoot' }, 'WSDOT pictures, each one updates every few minutes. ', ext(ROAD_CAMS.more, 'WSDOT’s pass report'))));
+  const now = $('sheet').querySelector('.sheet-body'); if (now) now.scrollTop = top;
+}
 function gauge(m, slFt) {
   const Y = ft => rnd(104 - (clamp(ft, 2500, 7500) - 2500) / 5000 * 96, 1);
   const yb = Y(m.base), ytp = Y(m.top), has = isNum(slFt), ys = has ? Y(slFt) : null;
@@ -3249,6 +3311,7 @@ function tripBlock(reads) {
         : !plan ? (S.arrive && S.arrive.failed ? 'Drive times did not load' : 'Working out when to leave…')
         : 'From ' + p.name + ', arriving ' + fDowMD(at, tz) + ' at ' + fTime(at, tz) + (plan.live ? ', with the usual traffic for then' : ', with no traffic data'))),
     tripControls(),
+    h('button', { class: 'tchip tbtn troad', type: 'button', onclick: e => openRoadCams(e.currentTarget) }, camIcon.cloneNode(true), 'I-90 road cameras: Snoqualmie Pass and on to Yakima'),
     rows.map(r => h('div', { class: 'trow' },
       h('h5', null, r.m.name),
       h('div', { class: 'tchips' },
@@ -3256,6 +3319,7 @@ function tripBlock(reads) {
         r.drv && !at ? h('span', { class: 'tchip' }, car.cloneNode(true), dur(r) + (isNum(r.drv.mi) ? ', ' + Math.round(r.drv.mi) + ' mi' : ''), r.drv.delay >= 300 ? h('em', { class: 'tdelay' }, 'includes ' + fDurLoose(r.drv.delay) + ' of traffic') : null) : null,
         r.road ? (() => {
           const a = ACCESS[r.m.id] || {}, txt = r.road.hwy + (at ? ' right now: ' : ': ') + lc(r.road.cond) + (r.road.rules ? '. ' + r.road.rules : '');
+          if (a.roadCams) return h('button', { class: 'tchip tbtn', type: 'button', title: 'Show the WSDOT cameras along I-90', onclick: e => openRoadCams(e.currentTarget) }, dot(roadColor[r.road.level]), txt, camIcon.cloneNode(true));
           if (!a.cam) return h('span', { class: 'tchip', title: r.road.wx ? 'Weather at the pass: ' + r.road.wx : null }, dot(roadColor[r.road.level]), txt);
           const open = !!(S.roadCam && S.roadCam[r.m.id]);
           return h('button', { class: 'tchip tbtn', type: 'button', 'aria-expanded': String(open), title: open ? 'Hide the pass camera' : 'Show the WSDOT camera at the pass', onclick: () => { S.roadCam = S.roadCam || {}; S.roadCam[r.m.id] = !open; renderOne('mountains'); } }, dot(roadColor[r.road.level]), txt, camIcon.cloneNode(true));
