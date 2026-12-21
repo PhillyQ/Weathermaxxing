@@ -691,7 +691,20 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .hero.night .icon .i-cloud{fill:rgba(255,255,255,.12)}
 .endp .vd{font-weight:750;margin-left:8px;color:var(--ink)}
 
+
+/* inside the iPhone app the page runs under the status bar, so keep content clear of it */
+.native{--sat:env(safe-area-inset-top,0px)}
+.native body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--page);z-index:40}
+.native .top{padding-top:calc(var(--sat) + 12px)}
+.native .sheet-body{max-height:calc(100% - var(--sat) - 16px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 </style>
+<script>
+// only the installed iPhone app has this bridge; the website is unchanged
+if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+  document.documentElement.classList.add('native');
+  document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+</script>
 </head>
 <body>
 <header class="wrap top">

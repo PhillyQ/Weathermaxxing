@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.phillyq.weathermaxxing",
+  "appName": "WeatherMaxxing",
+  "webDir": "www",
+  "server": {
+    "url": "https://phillyq.github.io/Weathermaxxing/",
+    "errorPath": "offline.html"
+  }
+}
