@@ -479,6 +479,11 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .trip .tctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px}
 .trip .tctl .btn{border-radius:999px;padding:6px 12px;font-size:13.5px}
 .trip .tctl select{border:1px solid var(--axis);background:transparent;border-radius:999px;padding:6px 10px;font-size:13.5px;font-weight:600;color:var(--ink);min-width:0}
+.trip .tfrom{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;font-size:15px;text-align:left}
+.trip .tfrom svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.trip .tfrom span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip .tfrom b{font-weight:780}
+.trip .tfrom em{font-style:normal;font-size:13px;color:var(--muted)}
 .trip .tchip b{font-weight:780}
 .trip .tbtn{appearance:none;border:0;cursor:pointer;font-family:inherit;color:inherit;text-align:left}
 .trip .tbtn:hover{background:var(--hair)}
@@ -3323,6 +3328,9 @@ function tripBlock(reads) {
         : S.arrive && S.arrive.past ? 'Pick a time later than now'
         : !plan ? (S.arrive && S.arrive.failed ? 'Drive times did not load' : 'Working out when to leave…')
         : 'From ' + p.name + ', arriving ' + fDowMD(at, tz) + ' at ' + fTime(at, tz) + (plan.live ? ', with the usual traffic for then' : ', with no traffic data'))),
+    h('button', { class: 'btn tfrom', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Starting from ' + p.name + '. Change location', onclick: e => openPlaces(e.currentTarget) },
+      s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z' }), s('circle', { cx: 12, cy: 9.5, r: 2.5 })),
+      h('span', null, 'From ', h('b', null, p.name)), h('em', null, 'Change')),
     tripControls(),
     h('button', { class: 'tchip tbtn troad', type: 'button', onclick: e => openRoadCams(e.currentTarget) }, camIcon.cloneNode(true), 'I-90 road cameras: Snoqualmie Pass and on to Yakima'),
     rows.map(r => h('div', { class: 'trow' },
@@ -3835,32 +3843,38 @@ function startPlace() {
   renderAll();
   loadAll(true);
 }
-function setPlace(id) { S.placeId = id; store.set('place', id); startPlace(); window.scrollTo(0, 0); }
+function setPlace(id, stay) {
+  const top = () => { const t = document.querySelector('.trip'); return t ? t.getBoundingClientRect().top : null; };
+  const was = stay ? top() : null;
+  S.placeId = id; store.set('place', id); startPlace();
+  const now = was == null ? null : top();
+  if (now == null) window.scrollTo(0, 0); else window.scrollBy(0, now - was);
+}
 function savePlaces() { store.set('places', S.places); }
-function addPlace(r) {
+function addPlace(r, stay) {
   if (!S.places.find(p => p.id === r.id)) { S.places.push(r); savePlaces(); }
-  setPlace(r.id);
+  setPlace(r.id, stay);
 }
 function removePlace(id) {
   if (S.places.length < 2) return;
   S.places = S.places.filter(p => p.id !== id); savePlaces();
   ['wx:', 'aq:', 'o3:', 'o3n:', 'pt:', 'pg:', 'st:', 'hb:', 'hc:', 'drv:'].forEach(k => store.del(k + id));
-  if (S.placeId === id) setPlace(S.places[0].id);
+  if (S.placeId === id) setPlace(S.places[0].id, !$('sheet').hidden && S.placeStay);
 }
 
 // ---------- the place chooser ----------
 function closeSheet() { const sh = $('sheet'); stopVideos(sh); sh.hidden = true; sh.textContent = ''; const back = S.sheetReturn && document.contains(S.sheetReturn) ? S.sheetReturn : $('place-btn'); S.sheetReturn = null; back.focus({ preventScroll: true }); }
-function openPlaces() { $('sheet').hidden = false; renderSheet(); const q = $('place-q'); if (q && window.matchMedia('(min-width:640px)').matches) q.focus(); }
+function openPlaces(from) { S.placeStay = !!from; S.sheetReturn = from || null; $('sheet').hidden = false; renderSheet(); const q = $('place-q'); if (q && window.matchMedia('(min-width:640px)').matches) q.focus(); }
 function renderSheet(results, msg) {
   const sub = p => [p.admin1, p.country].filter(Boolean).join(', ');
   fill('sheet', h('div', { class: 'sheet-body', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose a place' },
     h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Places'), h('button', { class: 'btn', type: 'button', onclick: closeSheet }, 'Done')),
     h('ul', { class: 'plist' }, S.places.map(p => h('li', null,
-      h('button', { class: 'pname', type: 'button', onclick: () => { closeSheet(); if (p.id !== S.placeId) setPlace(p.id); } }, p.name, h('small', null, sub(p) + (p.id === S.placeId ? ' (showing now)' : ''))),
+      h('button', { class: 'pname', type: 'button', onclick: () => { closeSheet(); if (p.id !== S.placeId) setPlace(p.id, S.placeStay); } }, p.name, h('small', null, sub(p) + (p.id === S.placeId ? ' (showing now)' : ''))),
       S.places.length > 1 ? h('button', { class: 'btn quiet', type: 'button', 'aria-label': 'Remove ' + p.name, onclick: () => { removePlace(p.id); renderSheet(); } }, 'Remove') : null))),
     h('div', { class: 'search' }, h('input', { id: 'place-q', type: 'search', placeholder: 'Add a city or town', autocomplete: 'off', 'aria-label': 'Search for a place to add', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } } }), h('button', { class: 'btn primary', type: 'button', onclick: doSearch }, 'Search')),
     msg ? h('p', { class: 'sub' }, msg) : null,
-    results ? h('ul', { class: 'plist' }, results.map(r => h('li', null, h('button', { class: 'pname', type: 'button', onclick: () => { closeSheet(); addPlace(r); } }, r.name, h('small', null, sub(r)))))) : null,
+    results ? h('ul', { class: 'plist' }, results.map(r => h('li', null, h('button', { class: 'pname', type: 'button', onclick: () => { closeSheet(); addPlace(r, S.placeStay); } }, r.name, h('small', null, sub(r)))))) : null,
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'btn', type: 'button', onclick: useHere }, 'Use my current location'))));
 }
 async function doSearch() {
@@ -3880,7 +3894,7 @@ function useHere() {
     const r = { id: 'here', name: 'Current location', admin1: '', country: '', lat: pos.coords.latitude, lon: pos.coords.longitude, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' };
     S.places = S.places.filter(p => p.id !== 'here'); S.places.push(r); savePlaces();
     ['wx:', 'aq:', 'o3:', 'o3n:', 'pt:', 'pg:', 'st:', 'hb:', 'hc:', 'drv:'].forEach(k => store.del(k + 'here'));
-    closeSheet(); setPlace('here');
+    closeSheet(); setPlace('here', S.placeStay);
   }, () => renderSheet(null, 'Location was not shared. Search for the town instead.'), { timeout: 12000, maximumAge: 600000 });
 }
 
@@ -3911,7 +3925,7 @@ function init() {
     const d = e.effectiveDirective || e.violatedDirective || '';
     if ((d.indexOf('connect-src') === 0 || d.indexOf('default-src') === 0) && !S.blocked) { S.blocked = true; loadSeq++; renderAll(); }
   });
-  $('place-btn').addEventListener('click', openPlaces);
+  $('place-btn').addEventListener('click', () => openPlaces());
   $('refresh-btn').addEventListener('click', () => { if (S.blocked) { S.now = Date.now(); computeAstro(); renderAll(); } else loadAll(true); });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
