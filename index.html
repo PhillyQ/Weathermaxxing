@@ -370,7 +370,16 @@ details.how .body{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
 .wk{margin-top:6px}
 .wk-row{grid-template-columns:52px 26px 46px 32px minmax(40px,1fr) 32px;gap:8px;padding:8px 0;border-top:1px solid var(--hair);font-size:15px}
 .wk-row:first-child{border-top:0}
-.wk-row .day small{display:none}
+.wk-row .day{line-height:1.15}
+.wk-row .day small{display:block;font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap}
+button.wk-row{width:100%;background:none;border:0;border-top:1px solid var(--hair);color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wk>button.wk-row:first-child{border-top:0}
+button.wk-row.open{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:12px 12px 0 0}
+button.wk-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wk-det{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:0 0 12px 12px;padding:2px 12px 10px;margin-bottom:6px}
+.wk-det-h{font-weight:700;font-size:15px;padding-top:8px}.wk-det-h span{display:block;font-weight:500;color:var(--ink-2);font-size:13.5px}
+.wk-det .stats{margin-top:8px}
+.wk-det .hstrip{margin:10px -12px 0;padding-left:0}
 .wk-row .pp{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;justify-content:flex-end}
 .wk-row .pp.wet{color:var(--ink);font-weight:700}
 .wk-row .icon{color:var(--ink)}
@@ -1180,6 +1189,7 @@ const fDow = (ms, tz) => dtf(tz, { weekday: 'short' }).format(new Date(ms));
 const fDowLong = (ms, tz) => dtf(tz, { weekday: 'long' }).format(new Date(ms));
 const fMD = (ms, tz) => dtf(tz, { month: 'short', day: 'numeric' }).format(new Date(ms));
 const fDowMD = (ms, tz) => dtf(tz, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(ms));
+const fMonDay = (ms, tz) => dtf(tz, { month: 'short', day: 'numeric' }).format(new Date(ms));
 const fLongDate = (ms, tz) => dtf(tz, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(ms));
 const fMDY = (ms, tz) => dtf(tz, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(ms));
 function fDur(sec) { if (!isNum(sec)) return '–'; sec = Math.round(Math.abs(sec) / 60) * 60; const hh = Math.floor(sec / 3600), mm = Math.round((sec % 3600) / 60); return hh + 'h ' + pad2(mm) + 'm'; }
@@ -3036,8 +3046,11 @@ R.week = function () {
       h('i', { class: 'bar', style: 'left:' + rnd(pos(D.tmin[i]), 1) + '%;width:max(8px,' + rnd(pos(D.tmax[i]) - pos(D.tmin[i]), 1) + '%);background:linear-gradient(90deg,' + tcC(D.tmin[i]) + ',' + tcC(D.tmax[i]) + ')' }),
       n && isNum(n.hi) && n.hi >= lo && n.hi <= hi ? h('i', { class: 'tick', title: 'Average high for the date, ' + fT(n.hi), style: 'left:calc(' + rnd(pos(n.hi), 1) + '% - 1px)' }) : null,
       k === 0 && wx.cur && isNum(wx.cur.temp) ? h('i', { class: 'nowdot', title: 'Now', style: 'left:clamp(6px,' + rnd(pos(wx.cur.temp), 1) + '%,calc(100% - 6px))' }) : null);
-    return h('div', { class: 'wk-row' }, h('div', { class: 'day' }, k === 0 ? 'Today' : fDow(t, tz)), icon(iconKind(D.code[i], 1)),
+    const key = dayKey(t, tz), open = S.weekOpen === key;
+    const row = h('button', { class: 'wk-row' + (open ? ' open' : ''), type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => { S.weekOpen = open ? null : key; R.week(); } },
+      h('div', { class: 'day' }, k === 0 ? 'Today' : fDow(t, tz), h('small', null, fMonDay(t, tz))), icon(iconKind(D.code[i], 1)),
       h('div', { class: 'pp' + (isNum(pp) && pp >= 30 ? ' wet' : '') }, isNum(pp) && pp >= 10 ? [dropSvg(), Math.round(pp) + '%'] : ''), h('div', { class: 'lo' }, fT(D.tmin[i])), range, h('div', { class: 'hi' }, fT(D.tmax[i])));
+    return open ? [row, weekDay(wx, i, k === 0, now, tz)] : row;
   });
   const kids = [h('div', { class: 'wk' }, rows)];
   kids.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', type: 'button', onclick: () => { S.weekLong = !S.weekLong; R.week(); } }, S.weekLong ? 'Show 10 days' : 'Show all 16 days'), cl ? h('span', { class: 'sub', style: 'margin-top:0' }, 'The tick is the average high for the date.') : null));
@@ -3045,6 +3058,31 @@ R.week = function () {
   if (S.afd && S.afd.paras && S.afd.paras.length) kids.push(h('details', { class: 'how plain' }, h('summary', null, 'What the local forecasters are thinking'), h('div', { class: 'body' }, S.afd.paras.map(x => h('p', null, x)))));
   fill('week-body', kids);
 };
+// One day of the week list, opened: the numbers for the whole day, then its hours.
+function weekDay(wx, i, isToday, now, tz) {
+  const D = wx.d, H = wx.h, t = D.t[i] + 12 * HOUR;
+  const stat = (k, v, n) => h('div', null, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), n ? h('div', { class: 'n' }, n) : null);
+  const snowIn = isNum(D.ssum[i]) ? D.ssum[i] / 2.54 : null;
+  const rainN = isNum(D.psum[i]) && D.psum[i] > 0.05 ? fIn(D.psum[i]) + (isNum(D.phours[i]) && D.phours[i] > 0 ? ' over ' + Math.round(D.phours[i]) + 'h' : '') : 'none expected';
+  const sr = D.sunrise[i], ss = D.sunset[i];
+  const cells = [
+    stat('High', fT(D.tmax[i]), isNum(D.amax[i]) ? 'feels ' + fT(D.amax[i]) : null),
+    stat('Low', fT(D.tmin[i]), isNum(D.amin[i]) ? 'feels ' + fT(D.amin[i]) : null),
+    stat('Rain chance', fPct(D.ppmax[i]), rainN),
+    stat('Wind', fMph(D.wmax[i]) + ' mph', (isNum(D.gmax[i]) ? 'gusts ' + fMph(D.gmax[i]) : '') + (isNum(D.wdir[i]) ? (isNum(D.gmax[i]) ? ', ' : '') + 'from ' + compass(D.wdir[i]) : '')),
+    snowIn != null && snowIn >= 0.1 ? stat('Snow', snowIn.toFixed(snowIn < 1 ? 1 : 0) + ' in', null) : null,
+    stat('Sunrise', sr ? fTime(sr, tz) : '–'),
+    stat('Sunset', ss ? fTime(ss, tz) : '–', sr && ss ? fDur((ss - sr) / 1000) + ' of light' : null),
+    isNum(D.uvmax[i]) ? stat('UV', rnd(D.uvmax[i], 0)) : null
+  ].filter(Boolean);
+  // the day's hours: from now if it is today, otherwise 6 AM to 11 PM
+  const d0 = D.t[i], d1 = D.t[i + 1] || d0 + DAY, from = isToday ? Math.max(d0, now - HOUR) : d0 + 6 * HOUR;
+  const idx = []; H.t.forEach((x, j) => { if (x >= from && x < d1 && isNum(H.temp[j])) idx.push(j); });
+  return h('div', { class: 'wk-det' },
+    h('div', { class: 'wk-det-h' }, fLongDate(t, tz), h('span', null, condText(D.code[i]))),
+    h('div', { class: 'stats' }, cells),
+    idx.length ? h('div', { class: 'hstrip' }, hourLabels(), idx.map(j => hourCol(H, j, fHour(H.t[j], tz)))) : h('p', { class: 'sub' }, 'Hour-by-hour is not out yet for this far ahead.'));
+}
 
 // ---------- tiles: conditions ----------
 // Small line icons for tiles and chips.
